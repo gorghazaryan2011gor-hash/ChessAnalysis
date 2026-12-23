@@ -1,0 +1,7 @@
+{
+  "port": 8765,
+  "enginePath": "",
+  "threads": 4,
+  "hash": 256,
+  "openInAppWindow": true
+}

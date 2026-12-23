@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>building</title></head>
+<body>
+<pre id="out">PENDING</pre>
+<script src="openings-data.js"></script>
+<script type="module">
+import { Chess } from '../web/vendor/chess.js';
+
+const tsv = window.OPENINGS_TSV;
+const lines = tsv.split(/\r?\n/).slice(1);
+const map = new Map(); // seq -> {len, text}
+let ok = 0, bad = 0;
+const badRows = [];
+
+for (const row of lines) {
+  if (!row.trim()) continue;
+  const cols = row.split('\t');
+  if (cols.length < 3) { bad++; continue; }
+  const eco = cols[0].trim();
+  const name = cols[1].trim();
+  const pgn = cols[2].trim();
+  const tokens = pgn
+    .replace(/\d+\.(?:\.\.)?/g, ' ')
+    .split(/\s+/)
+    .filter(t => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
+  const game = new Chess();
+  const seq = [];
+  let valid = true;
+  for (const san of tokens) {
+    let mv;
+    try { mv = game.move(san); } catch (e) { mv = null; }
+    if (!mv) { valid = false; break; }
+    seq.push(mv.from + mv.to + (mv.promotion || ''));
+  }
+  if (!valid) { bad++; badRows.push(eco + ' ' + name + ' :: ' + pgn); continue; }
+  ok++;
+  const prefix = [];
+  for (const u of seq) {
+    prefix.push(u);
+    const key = prefix.join(' ');
+    const text = eco + ' ' + name;
+    const prev = map.get(key);
+    const exact = prefix.length === seq.length;
+    // exact lines always win; otherwise prefer the shortest containing line (most general name)
+    if (!prev || (exact && !prev.exact) || (exact === prev.exact && seq.length < prev.lineLen)) {
+      map.set(key, { exact, lineLen: seq.length, len: prefix.length, text });
+    }
+  }
+}
+
+const obj = {};
+for (const [k, v] of map) obj[k] = v.text;
+document.getElementById('out').textContent = JSON.stringify(obj);
+document.getElementById('out').setAttribute('data-stats', `ok=${ok} bad=${bad} keys=${map.size}`);
+document.title = `DONE ok=${ok} bad=${bad} keys=${map.size}`;
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Разбор партии — Stockfish</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">♞</div>
+    <div>
+      <div class="brand-title">Разбор партии</div>
+      <div class="brand-sub" id="engineLabel">Проверка движка…</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary" id="btnOpenPgn" title="Открыть PGN-файл">📂 <span class="btn-long">Открыть PGN</span></button>
+    <button class="btn" id="btnPaste" title="Вставить PGN из буфера">📋 <span class="btn-long">Вставить PGN</span></button>
+    <button class="btn" id="btnSettings" title="Настройки анализа">⚙ <span class="btn-long">Настройки</span></button>
+    <input type="file" id="fileInput" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden>
+  </div>
+</header>
+
+<main class="layout" id="app">
+  <!-- LEFT COLUMN -->
+  <aside class="col col-left">
+    <section class="card player-card side-b" id="cardTop"></section>
+    <section class="card player-card side-w" id="cardBottom"></section>
+    <section class="card game-info">
+      <div class="card-title">О партии</div>
+      <div id="gameInfoBody"></div>
+    </section>
+    <section class="card stats-card">
+      <div class="card-title">Статистика ходов</div>
+      <div id="statsBody"></div>
+    </section>
+  </aside>
+
+  <!-- CENTER COLUMN -->
+  <section class="col col-center">
+    <div class="board-row" id="boardRow">
+      <div class="evalbar" id="evalBar" title="Оценка позиции (Stockfish)">
+        <div class="evalbar-fill" id="evalFill"></div>
+        <div class="evalbar-label bottom" id="evalLabel">0.0</div>
+      </div>
+      <div class="board" id="board">
+        <div class="squares" id="squares"></div>
+        <svg class="arrows" id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
+        <div class="promo hidden" id="promo"></div>
+        <div class="board-result hidden" id="boardResult"></div>
+      </div>
+    </div>
+
+    <div class="board-controls">
+      <div class="ctrl-group">
+        <button class="icon-btn" id="btnFirst" title="В начало партии (Home)">⏮</button>
+        <button class="icon-btn" id="btnPrev" title="Назад (←)">◀</button>
+        <button class="icon-btn" id="btnNext" title="Вперёд (→)">▶</button>
+        <button class="icon-btn" id="btnLast" title="В конец партии (End)">⏭</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="icon-btn" id="btnFlip" title="Перевернуть доску (F)">⇅</button>
+        <button class="icon-btn active" id="btnArrows" title="Показывать стрелки лучших ходов">➤</button>
+        <button class="icon-btn" id="btnPlay" title="Автовоспроизведение (пробел)">▶ Авто</button>
+      </div>
+      <div class="variation-banner hidden" id="variationBanner">
+        <span class="var-text" id="variationText">Вариант</span>
+        <button class="btn btn-small" id="btnExitVariation">Вернуться к партии</button>
+      </div>
+    </div>
+
+    <div class="card graph-card">
+      <canvas id="evalGraph" height="86"></canvas>
+      <div class="graph-tip hidden" id="graphTip"></div>
+      <div class="graph-legend">
+        <span>График оценки (белые снизу / чёрные сверху)</span>
+        <span>Клик по графику — переход к позиции</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN -->
+  <aside class="col col-right">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="review" role="tab">Разбор</button>
+      <button class="tab" data-tab="engine" role="tab">Движок</button>
+      <button class="tab" data-tab="moves" role="tab">Ходы</button>
+    </div>
+    <section class="tab-panel card" id="tab-review">
+      <div id="reviewContent"></div>
+    </section>
+    <section class="tab-panel card hidden" id="tab-engine">
+      <div id="engineContent"></div>
+    </section>
+    <section class="tab-panel card hidden" id="tab-moves">
+      <div class="moves-wrap">
+        <div class="moves-scroll" id="movesList"></div>
+      </div>
+    </section>
+    <div class="card review-status hidden" id="reviewStatus">
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="review-status-row">
+        <span id="progressText">Анализ…</span>
+        <span id="reviewStatusActions"></span>
+      </div>
+      <div class="err-text hidden" id="reviewStatusError"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- WELCOME OVERLAY -->
+<div class="welcome" id="welcome">
+  <div class="welcome-card">
+    <div class="welcome-logo">♞</div>
+    <h1>Разбор шахматной партии</h1>
+    <p>Загрузите партию в формате PGN — Stockfish оценит каждый ход, найдёт зевки, ошибки, лучшие и блестящие ходы, посчитает точность игры и построит график оценки, как в Game Review на chess.com.</p>
+    <div class="welcome-actions">
+      <button class="btn btn-primary btn-big" id="btnWelcomeOpen">📂 Выбрать PGN-файл</button>
+      <button class="btn btn-big" id="btnWelcomePaste">📋 Вставить PGN</button>
+      <button class="btn btn-big btn-ghost" id="btnWelcomeDemo">♞ Разобрать пример партии</button>
+    </div>
+    <div class="welcome-drop" id="dropZone">…или перетащите файл .pgn прямо сюда</div>
+    <div class="welcome-last hidden" id="welcomeLast"></div>
+    <div class="welcome-settings" id="welcomeSettings"></div>
+    <div class="engine-warn hidden" id="welcomeEngineWarn"></div>
+  </div>
+</div>
+
+<!-- PASTE MODAL -->
+<div class="modal hidden" id="pasteModal">
+  <div class="modal-card">
+    <h2>Вставить PGN</h2>
+    <textarea id="pasteText" placeholder="[Event &quot;...&quot;]&#10;[White &quot;...&quot;]&#10;[Black &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 ..."></textarea>
+    <p class="hint-text">Вставьте текст партии (можно прямо из буфера обмена — Ctrl+V). Подойдёт PGN с chess.com, Lichess, ChessBase и других сайтов.</p>
+    <div class="modal-actions">
+      <button class="btn" id="btnPasteCancel">Отмена</button>
+      <button class="btn btn-primary" id="btnPasteLoad">Разобрать партию</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal hidden" id="settingsModal">
+  <div class="modal-card">
+    <h2>Настройки анализа</h2>
+    <div class="engine-box" id="setEngineInfo"></div>
+    <div class="form-group">
+      <label>Глубина и время разбора</label>
+      <div class="preset-list" id="presetList"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="setThreads">Потоки CPU</label>
+        <input type="number" id="setThreads" min="1" max="16" step="1" value="4">
+      </div>
+      <div class="form-group">
+        <label for="setHash">Память движка (Hash, МБ)</label>
+        <select id="setHash">
+          <option value="64">64</option>
+          <option value="128">128</option>
+          <option value="256">256</option>
+          <option value="512">512</option>
+          <option value="1024">1024</option>
+          <option value="2048">2048</option>
+        </select>
+      </div>
+    </div>
+    <p class="hint-text">Чем глубже анализ, тем точнее классификация ходов, но тем дольше ждать. Настройки применяются к следующему разбору и к анализу позиций во вкладке «Движок».</p>
+    <div class="modal-actions">
+      <button class="btn" id="btnSettingsCancel">Отмена</button>
+      <button class="btn btn-primary" id="btnSettingsSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
